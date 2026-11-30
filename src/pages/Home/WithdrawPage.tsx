@@ -349,7 +349,7 @@ export default function WithdrawPage() {
 
           <div className="flex items-center justify-center gap-1.5 text-[11px] text-gray-400 pt-1">
             <ShieldCheck size={14} className="text-emerald-400" />
-            Crypto payouts sent directly to your wallet
+            Crypto payouts sent directly to your wallet instantaneously up to 12 hours.
           </div>
         </form>
       </div>
