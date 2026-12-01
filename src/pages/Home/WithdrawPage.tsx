@@ -1,9 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Loader2,
+  ShieldCheck,
+} from "lucide-react";
 import { getFirebaseToken } from "../../utils/getFirebaseToken"; // <-- adjust path if needed
 
 const MIN_WITHDRAW = 30;
+const MIN_SPINS = 3;
+const MIN_TURNOVER = 100;
 const QUICK_AMOUNTS = [30, 50, 100, 250];
 const AUTH_STORAGE_KEY = "promarkets_demo_user";
 const API_BASE =
@@ -51,6 +59,10 @@ export default function WithdrawPage() {
   const userEmail = getStoredEmail();
 
   const [cash, setCash] = useState<number>(0);
+  const [spinsCount, setSpinsCount] = useState<number>(0);
+  const [turnover, setTurnover] = useState<number>(0);
+  const [checkingUser, setCheckingUser] = useState<boolean>(Boolean(userEmail));
+
   const [coin, setCoin] = useState<string>("USDT_TRC20");
   const [walletAddress, setWalletAddress] = useState<string>("");
   const [amountUsd, setAmountUsd] = useState<string>("30");
@@ -59,42 +71,67 @@ export default function WithdrawPage() {
   const [error, setError] = useState<string>("");
   const [successMsg, setSuccessMsg] = useState<string>("");
 
+  // Eligible if user completed 3 spins OR $100 turnover
+  const isEligible = spinsCount >= MIN_SPINS || turnover >= MIN_TURNOVER;
+
   useEffect(() => {
-    if (!userEmail) return;
+    if (!userEmail) {
+      setCheckingUser(false);
+      return;
+    }
 
     let cancelled = false;
 
     const loadWithdrawData = async () => {
-      const token = await getFirebaseToken();
-      if (!token || cancelled) return;
+      try {
+        const token = await getFirebaseToken();
+        if (!token || cancelled) return;
 
-      const headers = {
-        Authorization: `Bearer ${token}`,
-      };
+        const headers = {
+          Authorization: `Bearer ${token}`,
+        };
 
-      fetch(`${API_BASE}/users/${encodeURIComponent(userEmail)}`, {
-        cache: "no-store",
-        headers,
-      })
-        .then((res) => res.json())
-        .then((json) => {
-          if (!cancelled && json.success && json.data) {
-            setCash(Number(json.data.cash) || 0);
-          }
-        })
-        .catch(() => {});
+        const userPromise = fetch(
+          `${API_BASE}/users/${encodeURIComponent(userEmail)}`,
+          {
+            cache: "no-store",
+            headers,
+          },
+        )
+          .then((res) => res.json())
+          .then((json) => {
+            if (!cancelled && json.success && json.data) {
+              setCash(Number(json.data.cash) || 0);
+              setSpinsCount(
+                Array.isArray(json.data.spins) ? json.data.spins.length : 0,
+              );
+              // Adjust field name below if your backend uses e.g. totalTurnover or volume
+              setTurnover(Number(json.data.turnover) || 0);
+            }
+          })
+          .catch(() => {});
 
-      fetch(`${API_BASE}/withdraw/user/${encodeURIComponent(userEmail)}`, {
-        cache: "no-store",
-        headers,
-      })
-        .then((res) => res.json())
-        .then((json) => {
-          if (!cancelled && json.success && Array.isArray(json.data)) {
-            setHistory(json.data);
-          }
-        })
-        .catch(() => {});
+        const historyPromise = fetch(
+          `${API_BASE}/withdraw/user/${encodeURIComponent(userEmail)}`,
+          {
+            cache: "no-store",
+            headers,
+          },
+        )
+          .then((res) => res.json())
+          .then((json) => {
+            if (!cancelled && json.success && Array.isArray(json.data)) {
+              setHistory(json.data);
+            }
+          })
+          .catch(() => {});
+
+        await Promise.all([userPromise, historyPromise]);
+      } finally {
+        if (!cancelled) {
+          setCheckingUser(false);
+        }
+      }
     };
 
     loadWithdrawData();
@@ -111,6 +148,13 @@ export default function WithdrawPage() {
 
     if (!userEmail) {
       setError("Please log in first to withdraw funds.");
+      return;
+    }
+
+    if (!isEligible) {
+      setError(
+        "Please complete your 3 day spin or complete your $100 turnover, then you are eligible for withdraw.",
+      );
       return;
     }
 
@@ -201,6 +245,26 @@ export default function WithdrawPage() {
             </p>
           </div>
         </div>
+
+        {/* Eligibility Warning */}
+        {!checkingUser && userEmail && !isEligible && (
+          <div className="mb-5 rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-3 text-xs text-amber-300 flex items-start gap-2.5">
+            <AlertCircle size={16} className="shrink-0 mt-0.5 text-amber-400" />
+            <div className="space-y-1">
+              <p className="font-semibold text-amber-200">
+                Withdrawal Not Eligible Yet
+              </p>
+              <p className="leading-relaxed">
+                Please complete your 3 day spin or complete your $100 turnover,
+                then you are eligible for withdraw.
+              </p>
+              <p className="text-[11px] text-amber-400/90 pt-0.5">
+                Spins: {spinsCount}/{MIN_SPINS} • Turnover:{" "}
+                {formatUsd(turnover)}/{formatUsd(MIN_TURNOVER)}
+              </p>
+            </div>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Coin Selector */}
@@ -334,13 +398,20 @@ export default function WithdrawPage() {
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full h-11 bg-[#315cf5] hover:bg-[#416bff] disabled:opacity-60 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 transition-colors"
+            disabled={
+              loading || checkingUser || (Boolean(userEmail) && !isEligible)
+            }
+            className="w-full h-11 bg-[#315cf5] hover:bg-[#416bff] disabled:opacity-50 disabled:cursor-not-allowed rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 transition-colors"
           >
             {loading ? (
               <>
                 <Loader2 size={16} className="animate-spin" />
                 Processing Withdrawal...
+              </>
+            ) : checkingUser ? (
+              <>
+                <Loader2 size={16} className="animate-spin" />
+                Checking Eligibility...
               </>
             ) : (
               "Request Withdraw"
@@ -349,7 +420,8 @@ export default function WithdrawPage() {
 
           <div className="flex items-center justify-center gap-1.5 text-[11px] text-gray-400 pt-1">
             <ShieldCheck size={14} className="text-emerald-400" />
-            Crypto payouts sent directly to your wallet instantaneously up to 12 hours.
+            Crypto payouts sent directly to your wallet instantaneously up to 12
+            hours.
           </div>
         </form>
       </div>
