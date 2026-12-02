@@ -5,7 +5,8 @@ function App() {
   return (
     <>
       <div className="">
-        <MainLayOut />
+        {/* <MainLayOut /> */}
+        <h1>side in maintained we will back soon...</h1>
       </div>
     </>
   );
