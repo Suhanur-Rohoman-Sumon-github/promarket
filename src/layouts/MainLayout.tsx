@@ -6,9 +6,10 @@ import Footer from "../pages/shered/Footer";
 const MainLayOut = () => {
   return (
     <div className="container mx-auto lg:px-20 md:px-10 sm:px-5 px-2">
-      <Navbar />
-      <Outlet />
-      <Footer />
+      {/* <Navbar /> */}
+      {/* <Outlet /> */}
+      <h1>side in maintained we will back soon...</h1>
+      {/* <Footer /> */}
       <Toaster richColors position="top-center" />
     </div>
   );
