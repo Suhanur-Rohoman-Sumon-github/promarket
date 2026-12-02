@@ -1,6 +1,5 @@
 import {
   Mail,
-  
   Globe,
   ChevronDown,
   Music2,
@@ -228,10 +227,6 @@ export default function Footer() {
           <a href="#" className="underline mx-1 hover:text-white">
             Promarkets US
           </a>
-          is operated by QCX LLC d/b/a Promarkets US, a CFTC-regulated
-          Designated Contract Market. This international platform is not
-          regulated by the CFTC and operates independently. Trading involves
-          substantial risk of loss. See our
           <a href="#" className="underline mx-1 hover:text-white">
             Terms of Service
           </a>
