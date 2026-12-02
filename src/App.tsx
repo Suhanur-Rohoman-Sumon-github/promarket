@@ -1,5 +1,5 @@
 import "./App.css";
-import MainLayOut from "./layouts/MainLayout";
+// import MainLayOut from "./layouts/MainLayout";
 
 function App() {
   return (
