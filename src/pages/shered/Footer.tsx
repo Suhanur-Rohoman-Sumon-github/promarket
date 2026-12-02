@@ -191,10 +191,6 @@ export default function Footer() {
 
           {/* Copyright and links */}
           <div className="flex-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-xs md:text-sm">
-            <span className="font-semibold whitespace-nowrap">
-              Adventure One QSS Inc. © 2026
-            </span>
-
             <span className="text-gray-500">·</span>
 
             {legalLinks.map((link, index) => (
