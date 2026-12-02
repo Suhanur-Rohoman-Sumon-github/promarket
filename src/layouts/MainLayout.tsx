@@ -1,7 +1,7 @@
-import { Outlet } from "react-router-dom";
+// import { Outlet } from "react-router-dom";
 import { Toaster } from "sonner";
-import Navbar from "../pages/shered/Navbar";
-import Footer from "../pages/shered/Footer";
+// import Navbar from "../pages/shered/Navbar";
+// import Footer from "../pages/shered/Footer";
 
 const MainLayOut = () => {
   return (
